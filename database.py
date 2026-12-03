@@ -158,3 +158,28 @@ def reject_request(db_file, request_id):
         (request_id,),
     )
     return True
+
+
+def status_report(db_file):
+    """return how many orders have each status"""
+    sql = (
+        "SELECT status, COUNT(*) AS orders FROM orders GROUP BY status ORDER BY status"
+    )
+    return query_all(db_file, sql)
+
+
+def listing_ids(db_file):
+    """return all ticket listing IDs in sorted order"""
+    rows = query_all(
+        db_file, "SELECT listing_id FROM ticket_listings ORDER BY listing_id"
+    )
+    return [row["listing_id"] for row in rows]
+
+
+def set_listing_qty(db_file, listing_id, available_qty):
+    """set how many tickets are available for one listing"""
+    change(
+        db_file,
+        "UPDATE ticket_listings SET available_qty = ? WHERE listing_id = ?",
+        (available_qty, listing_id),
+    )

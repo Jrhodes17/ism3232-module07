@@ -1,6 +1,8 @@
 # tools.py
 # Author: James Rhodes
 
+from datetime import date
+
 import database
 
 
@@ -23,40 +25,70 @@ class BestPricedTools:
     def search_best_prices(self, query):
         """find the lowest ticket prices across partner platforms for a Tampa Bay event"""
         cleaned = query.strip().lower()
+        today = date.today().isoformat()
         events = database.all_events(self.db_file)
         matched_events = []
+        ignore = {
+            "tampa",
+            "bay",
+            "ticket",
+            "tickets",
+            "price",
+            "prices",
+            "best",
+            "lowest",
+            "cheapest",
+            "game",
+            "games",
+            "event",
+            "events",
+            "for",
+            "the",
+            "what",
+            "are",
+            "with",
+            "and",
+            "any",
+        }
+        raw_words = [word.strip("?.!,") for word in cleaned.split()]
+        keywords = [word for word in raw_words if len(word) > 2 and word not in ignore]
+        exact_ids = [
+            word.upper() for word in raw_words if word.upper().startswith("EVT-")
+        ]
 
         for event in events:
+            if event["event_date"] < today:
+                continue
             haystack = (
                 f"{event['event_id']} {event['event_name']} {event['sport']} "
                 f"{event['venue']} {event['city']} {event['event_date']}"
             ).lower()
-            if cleaned in haystack or any(
-                word in haystack for word in cleaned.split() if len(word) > 2
-            ):
+            id_match = event["event_id"] in exact_ids
+            keyword_match = any(word in haystack for word in keywords)
+            if id_match or keyword_match:
                 matched_events.append(event)
 
         if matched_events == []:
-            return "no matching Tampa Bay event listings were found in the database"
+            return "no upcoming matching Tampa Bay event listings were found in the database"
 
         lines = []
         for event in matched_events:
             listings = database.listings_for_event(self.db_file, event["event_id"])
             for row in listings:
                 lines.append(
-                    f"{row['listing_id']} | {event['event_name']} ({event['event_date']}) | "
-                    f"{row['source_site']} | sec {row['section']} | "
-                    f"${row['price_per_ticket']:.2f} ({row['available_qty']} left)"
+                    f"- **{row['listing_id']}** | {event['event_name']} ({event['event_date']}) | "
+                    f"{row['source_site']} | {row['section']} | "
+                    f"**${row['price_per_ticket']:.2f}** ({row['available_qty']} left)"
                 )
 
         if lines == []:
             return "no ticket listings are currently available for that event"
 
         tip = (
-            "tip for lower app prices: check in private/incognito mode or clear "
-            "browser/app cache and cookies before comparing across platforms"
+            "**Tip:** Check in private/incognito mode or clear browser/app cache "
+            "and cookies before comparing across platforms."
         )
-        return "\n".join(lines) + "\n" + tip
+        return "\n".join(lines) + "\n\n" + tip
 
     def get_order_details(self, order_id):
         """look up one order by exact order ID"""

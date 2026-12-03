@@ -66,3 +66,27 @@ def test_approve_once_and_reject_leaves_order_alone(tmp_path):
     assert database.reject_request(db_file, reject_id) is True
     assert database.find_order(db_file, "ORD-1002")["total_price"] == original_total
     assert database.approve_request(db_file, reject_id) is False
+
+
+def test_status_report_counts_orders(tmp_path):
+    """verify order status counts match seeded rows"""
+    db_file = make_db(tmp_path)
+    report = database.status_report(db_file)
+    assert report == [
+        {"status": "cancelled", "orders": 1},
+        {"status": "confirmed", "orders": 4},
+    ]
+
+
+def test_set_listing_qty(tmp_path):
+    """verify updating available_qty changes the target listing"""
+    db_file = make_db(tmp_path)
+    database.set_listing_qty(db_file, "LST-201", 10)
+    assert database.find_listing(db_file, "LST-201")["available_qty"] == 10
+
+
+def test_set_listing_qty_leaves_other_listings_unchanged(tmp_path):
+    """verify updating one listing does not change other listings"""
+    db_file = make_db(tmp_path)
+    database.set_listing_qty(db_file, "LST-201", 10)
+    assert database.find_listing(db_file, "LST-202")["available_qty"] == 4
