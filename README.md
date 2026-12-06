@@ -1,5 +1,9 @@
 # Best-Priced Tickets Support Agent
 
+
+[![Demo Video](https://img.youtube.com/vi/WXg0kCMXNio/hqdefault.jpg)](https://www.youtube.com/watch?v=WXg0kCMXNio)
+
+
 ## What it does: 
 Reggie is the customer support chatbot for Best-Priced Tickets in Tampa Bay. Customers use the Chat tab to compare the cheapest ticket prices across partner sites for Tampa Bay Buccaneers, Tampa Bay Lightning, and South Florida Bulls games, look up their order details, check the status of a change request, and submit cancel or price_match requests. Any change request only gets saved as pending in SQLite, and a staff member has to review and approve or reject it on the Staff tab. Questions about payments or out-of-scope trips and events get sent straight to a human agent.
 
