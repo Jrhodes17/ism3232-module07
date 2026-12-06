@@ -35,6 +35,7 @@ def run_case(case):
     return passes
 
 
+"""Run all test cases 3 times each if the model responds, or print setup steps if not."""
 if model_is_running():
     print(f"{'case':<20}passes")
     total = 0
