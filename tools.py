@@ -12,6 +12,12 @@ class BestPricedTools:
     def __init__(self, db_file):
         """remember which database file the tools read and write"""
         self.db_file = db_file
+        self.ALIASES = {
+            "bucs": "buccaneers",
+            "buc": "buccaneers",
+            "bolts": "lightning",
+            "usf": "bulls",
+        }
 
     def tool_list(self):
         """return the tools the model may ask for"""
@@ -22,9 +28,17 @@ class BestPricedTools:
             self.check_request,
         ]
 
+    def expand_aliases(self, text):
+        """replace common team nicknames with the full team name stored in SQLite"""
+        tokens = [
+            self.ALIASES.get(word.strip("?.!,#$"), word.strip("?.!,#$"))
+            for word in text.lower().split()
+        ]
+        return " ".join(tokens)
+
     def search_best_prices(self, query):
         """find the lowest ticket prices across partner platforms for a Tampa Bay event"""
-        cleaned = query.strip().lower()
+        cleaned = self.expand_aliases(query)
         today = date.today().isoformat()
         events = database.all_events(self.db_file)
         matched_events = []
@@ -49,8 +63,10 @@ class BestPricedTools:
             "with",
             "and",
             "any",
+            "want",
+            "see",
         }
-        raw_words = [word.strip("?.!,") for word in cleaned.split()]
+        raw_words = cleaned.split()
         keywords = [word for word in raw_words if len(word) > 2 and word not in ignore]
         exact_ids = [
             word.upper() for word in raw_words if word.upper().startswith("EVT-")
@@ -137,7 +153,7 @@ class BestPricedTools:
             query = self.clean(arguments, "query")
             if query == "":
                 return "tell me which Tampa Bay game, team, sport, or date you want prices for"
-            if not self.customer_said(history, query):
+            if not self.customer_said(history, query, any_token=True):
                 return "please share the event, team, or date you want to search"
             return self.search_best_prices(query)
 
@@ -186,10 +202,15 @@ class BestPricedTools:
             cleaned.append(word.strip("?.!,#$"))
         return " " + " ".join(cleaned) + " "
 
-    def customer_said(self, history, text):
-        """return True if the customer typed text as whole words in history"""
-        wanted = self.words(text)
+    def customer_said(self, history, text, any_token=False):
+        """return True if the customer typed text in history"""
+        wanted = " " + self.expand_aliases(text) + " "
+        wanted_tokens = [tok for tok in wanted.split() if len(tok) > 2]
         for message in history:
-            if message["role"] == "user" and wanted in self.words(message["content"]):
-                return True
+            if message["role"] == "user":
+                said = " " + self.expand_aliases(message["content"]) + " "
+                if wanted in said:
+                    return True
+                if any_token and any(f" {tok} " in said for tok in wanted_tokens):
+                    return True
         return False

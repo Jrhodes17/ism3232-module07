@@ -183,3 +183,15 @@ def set_listing_qty(db_file, listing_id, available_qty):
         "UPDATE ticket_listings SET available_qty = ? WHERE listing_id = ?",
         (available_qty, listing_id),
     )
+
+
+def reset_database(db_file):
+    """Delete all four tables, then build them again from schema.sql."""
+    conn = sqlite3.connect(db_file)
+    conn.execute("DROP TABLE IF EXISTS change_requests")
+    conn.execute("DROP TABLE IF EXISTS orders")
+    conn.execute("DROP TABLE IF EXISTS ticket_listings")
+    conn.execute("DROP TABLE IF EXISTS events")
+    conn.commit()
+    conn.close()
+    create_tables(db_file)
